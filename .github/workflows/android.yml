@@ -17,8 +17,9 @@ jobs:
       - name: Test core
         run: bash scripts/test.sh
       - uses: android-actions/setup-android@v3
-      - name: Install SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Build and verify APK
         run: bash scripts/build.sh
       - uses: actions/upload-artifact@v4
