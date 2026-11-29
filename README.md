@@ -1,31 +1,3 @@
-# Nyx Bot V2 — Android preview
+# Nyx Bot — Windows Preview
 
-카카오톡용 독립형 Android 앱. 현재 버전은 Android 알림 접근 및 알림의 공식 RemoteInput 답장 기능을 사용하는 **로컬 봇**이며, LOCO 직접 접속·계정 인증 클라이언트는 포함하지 않습니다.
-
-## 설치 (Android 11 이상)
-GitHub Actions의 Android APK 빌드 → 성공한 실행 → Artifacts → Nyx-Bot-debug. ZIP 안 APK 설치.
-APK는 디버그 서명이며 실행별로 키가 달라질 수 있습니다. 기존 데이터 유지 업데이트에는 같은 서명 키가 필요합니다.
-
-## 앱 사용
-1. Nyx를 열고 허용할 방의 정확한 알림 대화 제목을 한 줄에 하나씩 입력합니다. 이름이 같은 방이 있으면 사용하지 마세요. Android가 안정적인 대화 shortcut ID를 제공할 경우 제목|shortcutID 형식으로 제한할 수 있습니다.
-2. 발신자 필터는 선택입니다. 이름은 검증된 계정 ID가 아니므로 접근 권한 인증에 쓰지 않습니다.
-3. 저장 후 알림 접근 권한을 Android 설정에서 직접 허용합니다. 알림 자동응답 스위치를 켭니다.
-4. **별도 봇 계정**이 들어 있는 허용 방에서 다른 계정으로 !출석 또는 닉스야 포인트 알려줘를 보냅니다. 응답 가능 여부는 카톡이 대화 제목·발신자·RemoteInput 답장 액션을 제공하는지에 달려 있습니다.
-5. 앱 내 테스트 화면은 카카오톡을 거치지 않고 파서·기능·방 필터를 시험합니다. 실제 카톡 전송과 동일하지 않습니다.
-6. 같은 카톡 계정으로 보낸 자신의 발신 메시지는 일반적으로 수신 알림이 아니므로 자동응답할 수 없습니다. 보이스룸/강퇴/공감/삭제로그 등 미제공 기능은 지원하지 않습니다.
-
-## 자연어
-닉스야/닉스/Nyx 호출로 출석, 잔액, 명령어 검색, 채팅 퀴즈 등 로컬 명령으로 변환합니다. 호출 후 13초 동안 같은 방·발신자만 이어 말할 수 있습니다. 일반 대화는 생성형 AI가 아닌 제한된 로컬 응답입니다. 명령어 목록은 !명령어, 키워드 검색은 !명령어 게임.
-
-## 데이터 및 범위
-- 방별 포인트/출석/퀴즈/컬렉션/게임 상태를 기기에 저장합니다. 채팅 원문이나 계정 인증정보를 저장하지 않고 외부 전송하지 않습니다.
-- 허용하지 않은 방은 처리하지 않고 제목 또는 발신자를 식별할 수 없는 알림·요약 알림·답장 액션이 없는 알림도 무시합니다. 제목만 지정하면 동명의 방을 구분할 수 없습니다. 이름 필터는 인증이 아닙니다.
-- 가상 포인트는 현금 환전·충전·판돈 게임과 무관합니다. 도박형/무단 프로필 수집/낯선 상대 매칭 기능은 비활성입니다.
-- 전체 명령어는 카탈로그에 등록하되, 실제 구현/공개 서비스 연결 필요/추가 개발/비활성 상태가 표시됩니다. 이 목록은 완전한 아리아나 기능 구현을 뜻하지 않습니다.
-- Stockless, JANGGI-APK, Englishapk, LifeOS, TokenTalk 등의 설계를 참고했지만 엔진/사전/서버를 APK에 직접 통합하지 않았습니다.
-- 실기기에서 카톡 알림 포맷과 RemoteInput 호환성 확인이 필요합니다.
-
-## Build
-Java 17 JDK, Android SDK Platform 35, build-tools 35.0.0, bash, zip 필요.
-`bash scripts/build.sh`. GitHub Actions에서 자동 빌드합니다.
-`bash scripts/test.sh`는 Android 없이 순수 Java 코어를 검사합니다.
+This branch contains the portable Windows desktop **local simulator** (no live KakaoTalk/KiwiTalk/LOCO connection). See [Windows documentation](windows/README.md). Existing Android versions are in main and gateway-preview. GitHub Actions builds the Windows x64 app image with its Java runtime.

@@ -1,0 +1,24 @@
+name: Windows Preview
+on:
+  push:
+    branches: [windows-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test and package Windows portable EXE
+        shell: pwsh
+        run: ./windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NyxBot-Windows-x64
+          path: build/windows-preview/NyxBot-Windows-x64.zip
+          if-no-files-found: error
