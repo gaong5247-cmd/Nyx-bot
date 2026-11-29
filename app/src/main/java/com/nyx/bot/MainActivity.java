@@ -1,5 +1,6 @@
 package com.nyx.bot;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.*;
 import android.content.*;
 import android.graphics.Color;
