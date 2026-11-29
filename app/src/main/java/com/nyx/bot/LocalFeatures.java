@@ -13,6 +13,7 @@ final class LocalFeatures {
  void put(String k,String s){e.db.put(k,s);}
  String list(String k,String fallback){String s=get(k);return s.isEmpty()?fallback:s;}
  String room(String r){return Engine.hash(r)+":shared:";}
+ void expire(long now){multi.entrySet().removeIf(x->x.getValue().expires<now);}
  boolean hasMulti(String r){return multi.containsKey(r);}
  String multiAnswer(String r,String u,String answer){Multi m=multi.get(r);if(m==null)return null;if(!m.question.answer.equals(answer))return "오답 · 다른 참가자도 도전 가능";multi.remove(r);return "🏆 "+u+" 정답!\n"+m.question.explain+" · 판돈 없음";}
  String handle(String r,String u,String k,String c,String a,long now){
@@ -102,7 +103,7 @@ final class LocalFeatures {
   e.number(k+"story",n);return switch(n){case 0->"목요일 저녁, 오래된 편지가 도착했다. 1 열어본다 / 2 내려놓는다 · !목요일 1";case 1->"지도에 작은 별이 표시돼 있다. 1 따라간다 / 2 집에 남는다";case 2->"별 아래에서 잃어버린 노트를 찾았다. 1 가져간다 / 2 돌려놓는다";default->"그날의 이야기는 여기까지. !목요일 시작";};}
  String rhythm(String k,String a){String pattern=get(k+"rhythmPattern");if(a.isEmpty()||a.equals("시작")||pattern.isEmpty()){StringBuilder b=new StringBuilder();String[] keys={"상","하","좌","우"};for(int i=0;i<5;i++)b.append(keys[e.rng.nextInt(4)]);pattern=b.toString();put(k+"rhythmPattern",pattern);return "텍스트 패턴 연습 (음악/타이밍 없음) · "+pattern+" · !리듬 "+pattern;}
   e.db.remove(k+"rhythmPattern");if(!a.replace(" ","").equals(pattern))return "패턴 불일치 · 정답 "+pattern;e.add(k+"rhythmBest",1);return "정확! 누적 성공 "+e.num(k+"rhythmBest");}
- String detective(String k,String c,String a){if(c.equals("마피아")&&(a.isEmpty()||a.equals("시작"))||c.equals("준비")){put(k+"detective","2");return "솔로 추리: A는 8시에 B와 함께 있었다. B는 8시에 혼자 있었다고 말했다. C의 기록은 일치한다. 진술이 어긋나는 사람을 찾으세요. !투표 2 (1=A, 2=B, 3=C; 모순을 먼저 진술한 B 선택)";}
+ String detective(String k,String c,String a){if(c.equals("마피아")&&(a.isEmpty()||a.equals("시작"))||c.equals("준비")){put(k+"detective","2");return "솔로 추리: 출입 기록에는 8시에 A와 B가 함께 들어왔다. A는 B와 있었다, B는 혼자였다, C는 다른 곳에 있었다고 말한다. 출입 기록과 직접 모순되는 진술은? !투표 [1=A / 2=B / 3=C]";}
   if(c.equals("마피아")&&a.equals("종료")){e.db.remove(k+"detective");return "추리 종료";}
   if(c.equals("투표")){String ans=get(k+"detective");if(ans.isEmpty())return "!마피아 시작";if(!a.matches("[1-3]"))return "!투표 1/2/3";e.db.remove(k+"detective");return ans.equals(a)?"정답! 이 문제의 지정 답은 B입니다.":"지정 답 B. A와 B의 말이 서로 모순됩니다.";}
   return "솔로 추리 게임은 찬반 투표나 다인전 직업을 지원하지 않습니다. !마피아 시작";

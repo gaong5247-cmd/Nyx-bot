@@ -11,17 +11,18 @@ $inputDir = Join-Path $build "input"
 $out = Join-Path $build "portable"
 New-Item -ItemType Directory -Force $classes,$inputDir,$out | Out-Null
 $core = "app/src/main/java/com/nyx/bot"
-$src = @("$core/Catalog.java", "$core/RoomGate.java", "$core/Engine.java", "$core/LocalFeatures.java", "$core/PaperMarket.java")
+$src = @("$core/Catalog.java", "$core/RoomGate.java", "$core/Engine.java", "$core/LocalFeatures.java", "$core/PaperMarket.java", "$core/MiniJson.java", "$core/OptionalServices.java")
 $src += @(Get-ChildItem -Path windows/src -Filter *.java -Recurse | ForEach-Object FullName)
-$src += @("tests/CoreTest.java", "windows/tests/DesktopTest.java", "windows/tests/FeatureTest.java")
+$src += @("tests/CoreTest.java", "windows/tests/DesktopTest.java", "windows/tests/FeatureTest.java", "windows/tests/ProviderTest.java")
 Run javac (@("-encoding","UTF-8","--release","17","-d",$classes) + $src)
 Run java @("-ea","-cp",$classes,"com.nyx.bot.CoreTest")
 Run java @("-ea","-cp",$classes,"com.nyx.bot.DesktopTest")
 Run java @("-ea","-cp",$classes,"com.nyx.bot.FeatureTest")
-Remove-Item "$classes/com/nyx/bot/CoreTest.class","$classes/com/nyx/bot/DesktopTest.class","$classes/com/nyx/bot/FeatureTest.class"
+Run java @("-ea","-cp",$classes,"com.nyx.bot.ProviderTest")
+Remove-Item "$classes/com/nyx/bot/CoreTest.class","$classes/com/nyx/bot/DesktopTest.class","$classes/com/nyx/bot/FeatureTest.class","$classes/com/nyx/bot/ProviderTest.class"
 $jarPath = Join-Path $inputDir "nyx.jar"
 Run jar @("--create","--file",$jarPath,"--main-class","com.nyx.bot.DesktopMain","-C",$classes,".")
-Run jpackage @("--type","app-image","--name","NyxBot","--app-version","0.4.0","--input",$inputDir,"--main-jar","nyx.jar","--main-class","com.nyx.bot.DesktopMain","--dest",$out,"--vendor","Nyx")
+Run jpackage @("--type","app-image","--name","NyxBot","--app-version","0.4.1","--input",$inputDir,"--main-jar","nyx.jar","--main-class","com.nyx.bot.DesktopMain","--dest",$out,"--vendor","Nyx")
 $exe = Join-Path $out "NyxBot/NyxBot.exe"
 if (-not (Test-Path $exe)) { throw "Missing NyxBot.exe" }
 if (-not (Test-Path (Join-Path $out "NyxBot/runtime"))) { throw "Missing bundled runtime" }

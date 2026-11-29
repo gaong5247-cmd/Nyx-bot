@@ -2,6 +2,7 @@ package com.nyx.bot;
 import java.util.*;
 public final class Catalog {
   public static final Map<String,String> GROUP = new LinkedHashMap<>();
+  public static final Set<String> PROVIDER = new HashSet<>();
   public static final Set<String> ADAPTED = new HashSet<>(), LIMITED = new HashSet<>();
   public static final Set<String> CORE = new HashSet<>(), DISABLED = new HashSet<>(), EXTERNAL = new HashSet<>();
   static void add(String group,String names){for(String s:names.split(" "))if(!s.isEmpty())GROUP.put(s,group);}
@@ -36,11 +37,15 @@ public final class Catalog {
     set(ADAPTED,"아리 엘리 타리 닉스 기억 주식 조회 상세 매수 일괄매수 일괄매수P 지정가매수 지정가매도 스탑매수 스탑매도 스탑리밋매수 스탑리밋매도 익절손절 주문 주문취소 거래내역 매도 전량매도 내주식 가치 포트폴리오 손익표 지갑 차트 시장현황 가격알림 가격알림목록 가격알림취소 주식랭킹 자판기 자판기목록 뽑기 무기강화 무기강화5 무기상점 무기판매 아리나이트 플래피 플래피버드 리듬게임 리듬 아리리듬 리듬랭킹 마피아 투표 준비 찬성 반대 목요일 용돈 용돈벌이 홍보 출석전체 포인트전체순위 조용모드 멘션알림 멘션켜기 멘션끄기 스포일러 트리알림 내트리편지 트리편지");
     set(LIMITED,"아리 엘리 타리 닉스 기억 관리자 기능관리 경고수치");
     CORE.remove("경고수치"); EXTERNAL.add("경고수치");
+    set(CORE,"내코인 노래가사 노래검색");
+    set(ADAPTED,"내코인 노래가사 노래검색");
+    set(PROVIDER,"날씨 달러 코인 바낸 김프");
+    set(LIMITED,"주식랭킹 찬성 반대");
     DISABLED.removeAll(CORE);
   }
-  public static String status(String c){return LIMITED.contains(c)&&CORE.contains(c)?"제한/안내":CORE.contains(c)?(ADAPTED.contains(c)?"로컬 대체 구현":"로컬 구현"):DISABLED.contains(c)?"비활성":EXTERNAL.contains(c)?"외부 연동 필요":"추가 구현 필요";}
+  public static String status(String c){return PROVIDER.contains(c)?"옵션 연동 (외부 연동 필요: 기본 꺼짐)":LIMITED.contains(c)&&CORE.contains(c)?"제한/안내":CORE.contains(c)?(ADAPTED.contains(c)?"로컬 대체 구현":"로컬 구현"):DISABLED.contains(c)?"비활성":EXTERNAL.contains(c)?"외부 연동 필요":"추가 구현 필요";}
   public static String help(String q){StringBuilder b=new StringBuilder("🩵 Nyx V2.4 · 명령어 "+GROUP.size()+"개\n");int n=0;
-    for(Map.Entry<String,String> e:GROUP.entrySet()){if(q.isEmpty()?!CORE.contains(e.getKey()):!e.getKey().contains(q)&&!e.getValue().contains(q))continue;b.append("!").append(e.getKey()).append(" · ").append(status(e.getKey())).append("\n");if(++n>=100){b.append("더 보기: !명령어 [분류/키워드]");break;}}
+    for(Map.Entry<String,String> e:GROUP.entrySet()){if(q.isEmpty()?!(CORE.contains(e.getKey())||PROVIDER.contains(e.getKey())):!e.getKey().contains(q)&&!e.getValue().contains(q))continue;b.append("!").append(e.getKey()).append(" · ").append(status(e.getKey())).append("\n");if(++n>=100){b.append("더 보기: !명령어 [분류/키워드]");break;}}
     return n==0?"검색 결과 없음":b.toString();
   }
 }

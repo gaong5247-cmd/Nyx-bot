@@ -9,8 +9,8 @@ public final class Engine {
     final Map<String,String> m=new HashMap<>();
     public String get(String k,String d){return m.getOrDefault(k,d);}public void put(String k,String v){m.put(k,v);}public void remove(String k){m.remove(k);}public Set<String> keys(){return new HashSet<>(m.keySet());}
   }
-  final Store db; final Random rng; final LocalFeatures features; final Map<String,Long> sessions=new HashMap<>(); final ZoneId zone=ZoneId.of("Asia/Seoul");
-  public Engine(Store db){this(db,new Random());} Engine(Store db,Random rng){this.db=db;this.rng=rng;this.features=new LocalFeatures(this);}
+  final Store db; final Random rng; final LocalFeatures features; final OptionalServices services; final Map<String,Long> sessions=new HashMap<>(); final ZoneId zone=ZoneId.of("Asia/Seoul");
+  public Engine(Store db){this(db,new Random());} Engine(Store db,Random rng){this.db=db;this.rng=rng;this.features=new LocalFeatures(this);this.services=new OptionalServices(this);}
   static String hash(String s){try{byte[] a=MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder b=new StringBuilder();for(byte x:a)b.append(String.format(Locale.ROOT,"%02x",x&255));return b.toString();}catch(Exception e){throw new IllegalStateException(e);}}
   String key(String r,String u){return hash(r)+":"+hash(u)+":";}
   long num(String k){try{return Long.parseLong(db.get(k,"0"));}catch(Exception e){return 0;}}
@@ -30,6 +30,8 @@ public final class Engine {
     if(s.contains("포인트")&&(s.contains("순위")||s.contains("랭킹")))return "!포인트순위";
     if(s.contains("포인트")||s.contains("잔액"))return "!포인트";
     if(s.contains("채팅")&&s.contains("순위"))return "!채팅순위";
+    if(s.contains("환율")||s.contains("달러"))return "!달러";
+    if(s.contains("비트코인"))return "!코인 BTC";
     if(s.contains("수학")&&(s.contains("문제")||s.contains("퀴즈")))return "!수학";
     if(s.contains("영어")&&(s.contains("문제")||s.contains("퀴즈")))return "!영어";
     if(s.contains("단어")&&(s.contains("시험")||s.contains("퀴즈")))return "!단어시험";
@@ -43,14 +45,15 @@ public final class Engine {
   }
   public synchronized String reply(String room,String user,String raw,long now){
     if(room==null||user==null||raw==null||raw.length()>2000)return null;
+    features.expire(now);
     String k=key(room,user), s=raw.trim();
     if(db.get(k+"consent","").equals("yes")){add(k+"chat",1);db.put(k+"name",user);}
     if(s.isEmpty())return null;
     String wake=null;for(String w:new String[]{"닉스야","닉스","Nyx","nyx","아리야","엘리야","타리야","아리아나","엘리아나","타리아나"})if(s.equals(w)||s.startsWith(w+" ")||s.startsWith(w+",")){wake=w;break;}
-    if(wake!=null){sessions.put(k,now+13000);s=s.substring(wake.length()).replaceFirst("^[ ,]+","").trim();String routed=natural(s);if(routed.isEmpty())return s.isEmpty()?"응, 무슨 일이야?":"아직은 로컬 명령어만 알아들어. 출석, 포인트, 퀴즈 등을 말로 부탁해 봐.";s=routed;}
+    if(wake!=null){sessions.put(k,now+13000);s=s.substring(wake.length()).replaceFirst("^[ ,]+","").trim();String routed=natural(s);if(routed.isEmpty())return s.isEmpty()?"응, 무슨 일이야?":services.chat(wake,s);s=routed;}
     else if(!s.startsWith("!")&&!s.equals("/ping")){
       if(s.matches("^[0-9]{1,6}$")&&(!db.get(k+"quiz","").isEmpty()||features.hasMulti(room)))s="!"+s;
-      else if(sessions.getOrDefault(k,0L)>=now&&sessions.containsKey(k)){s=natural(s);if(s.isEmpty())return null;}
+      else if(sessions.getOrDefault(k,0L)>=now&&sessions.containsKey(k)){String phrase=s;s=natural(s);if(s.isEmpty())return services.aiEnabled()?services.chat("닉스",phrase):null;}
       else return null;
     }
     sessions.entrySet().removeIf(e->e.getValue()<now);
@@ -58,13 +61,15 @@ public final class Engine {
     String[] p=input.split("\\s+",2);String c=p[0], a=p.length>1?p[1].trim():"";
     if(c.matches("[0-9]{1,6}")&&!Catalog.GROUP.containsKey(c)){String result=answer(k,c);return result!=null?result:features.multiAnswer(room,user,c);}
     if(!Catalog.GROUP.containsKey(c))return "알 수 없는 명령어: !"+c+" · !명령어";
+    if(Catalog.PROVIDER.contains(c))return services.data(c,a);
     if(!Catalog.CORE.contains(c))return "!"+c+" · "+Catalog.status(c)+"\n"+(Catalog.DISABLED.contains(c)?"현재 제공하지 않는 기능입니다.":"실제 제공자나 별도 기능 연결 전에는 결과를 생성하지 않습니다.");
     db.put(k+"name",user);
+    String provided=services.local(k,c,a);if(provided!=null)return provided;
     String extended=features.handle(room,user,k,c,a,now);if(extended!=null)return extended;
     switch(c){
       case "/ping":case "ping":return "Pong! Nyx V2 로컬 코어";
       case "명령어":case "도움말":case "help":return Catalog.help(a);
-      case "업데이트":return "Nyx Windows 0.4.0 · 모의시장, 멀티 학습, 로컬 게임 및 기록";
+      case "업데이트":return "Nyx Windows 0.4.1 · 공개 데이터, 선택형 로컬 AI, 모의시장, 학습, 로컬 게임";
       case "봇상태":case "연결상태":return "Windows 로컬 엔진 동작 중. 실제 카톡/KiwiTalk 연결 없음.";
       case "관리자":case "기능관리":return "방 허용 목록과 자동응답 설정은 Nyx 앱 화면에서만 변경할 수 있습니다.";
       case "아리":case "엘리":case "타리":case "닉스":if(a.equals("리셋")){sessions.remove(k);return "대화 연결 초기화";}return "로컬 명령어 도우미입니다. AI 대화 모델 미연결.";
