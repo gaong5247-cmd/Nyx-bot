@@ -2,7 +2,7 @@
 
 카카오톡용 독립형 Android 앱. 현재 버전은 Android 알림 접근 및 알림의 공식 RemoteInput 답장 기능을 사용하는 **로컬 봇**이며, LOCO 직접 접속·계정 인증 클라이언트는 포함하지 않습니다.
 
-## 설치
+## 설치 (Android 11 이상)
 GitHub Actions의 Android APK 빌드 → 성공한 실행 → Artifacts → Nyx-Bot-debug. ZIP 안 APK 설치.
 APK는 디버그 서명이며 실행별로 키가 달라질 수 있습니다. 기존 데이터 유지 업데이트에는 같은 서명 키가 필요합니다.
 

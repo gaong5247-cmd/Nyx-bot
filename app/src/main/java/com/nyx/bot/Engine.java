@@ -53,7 +53,7 @@ public final class Engine {
     sessions.entrySet().removeIf(e->e.getValue()<now);
     String input=s.equals("/ping")?"/ping":s.substring(1).trim();if(input.isEmpty())return null;
     String[] p=input.split("\\s+",2);String c=p[0], a=p.length>1?p[1].trim():"";
-    if(c.matches("[0-9]{1,6}"))return answer(k,c);
+    if(c.matches("[0-9]{1,6}")&&!Catalog.GROUP.containsKey(c))return answer(k,c);
     if(!Catalog.GROUP.containsKey(c))return "알 수 없는 명령어: !"+c+" · !명령어";
     if(!Catalog.CORE.contains(c))return "!"+c+" · "+Catalog.status(c)+"\n"+(Catalog.DISABLED.contains(c)?"현재 제공하지 않는 기능입니다.":"실제 제공자나 별도 기능 연결 전에는 결과를 생성하지 않습니다.");
     db.put(k+"name",user);

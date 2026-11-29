@@ -34,7 +34,7 @@ public final class KakaoListener extends NotificationListenerService {
   message=m.getText().toString();ts=m.getTimestamp();
   long now=System.currentTimeMillis();if(ts<=0||now-ts>120000||ts-now>10000)return;
   Notification.Action reply=null;RemoteInput selected=null;
-  for(Notification.Action act:n.actions){RemoteInput[] ri=act.getRemoteInputs();if(ri==null||act.actionIntent==null)continue;for(RemoteInput r:ri)if(r.getAllowFreeFormInput()){reply=act;selected=r;break;}if(reply!=null)break;}
+  for(Notification.Action act:n.actions){String actionTitle=act.title==null?"":act.title.toString();if(act.getSemanticAction()!=Notification.Action.SEMANTIC_ACTION_REPLY&&!actionTitle.equalsIgnoreCase("Reply")&&!actionTitle.equals("답장"))continue;RemoteInput[] ri=act.getRemoteInputs();if(ri==null||act.actionIntent==null)continue;for(RemoteInput r:ri)if(r.getAllowFreeFormInput()){reply=act;selected=r;break;}if(reply!=null)break;}
   if(reply==null)return;
   String identity=room+"|"+(shortcut==null?"":shortcut), fingerprint=Engine.hash(identity+"|"+sender+"|"+ts+"|"+message);
   seen.entrySet().removeIf(e->now-e.getValue()>180000);
