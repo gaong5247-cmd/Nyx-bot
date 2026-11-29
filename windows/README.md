@@ -1,23 +1,20 @@
-# Nyx Bot Windows Preview 0.3.0
+# Nyx Bot Windows 0.4.0 — Local Feature Lab
 
-Windows x64 portable desktop preview of the existing Nyx command engine. **Local simulator, not a working KiwiTalk/LOCO client.** No live KakaoTalk messaging, account login, notification reading, accessibility automation, or session access. No network traffic from the desktop application.
+Windows x64 portable local simulator. No live KakaoTalk, KiwiTalk, LOCO, notification access, accessibility automation, session access, or network traffic. Extract the entire NyxBot folder and run NyxBot.exe (bundled Java runtime). Unsigned preview.
 
-## Install
-GitHub Actions → Windows Preview → successful run on windows-preview → NyxBot-Windows-x64 artifact. Extract the complete NyxBot directory and open NyxBot.exe. Keep the bundled runtime and app directories beside the exe. Java installation is not needed. This is an unsigned portable preview; Windows may show a reputation warning. Do not run an untrusted executable.
+## Commands
+The catalog distinguishes locally implemented, locally adapted, limited/help, external-service-dependent, and unavailable commands. Names/aliases are not equivalent to unique fully implemented functions.
 
-## Use
-- Configure allowed simulated room IDs, one per line. An empty list blocks all events.
-- Optionally restrict simulated sender IDs. Only exact identifiers are accepted.
-- Choose the event origin (another participant, my own message, or bot output), then enter a message, e.g. 닉스야 출석해줘.
-- The desktop console processes manually entered test messages only. No message is sent to KakaoTalk.
-- Open the catalog tab to see the 302 existing registered command names and aliases and their implementation states. Only 76 have local handlers; some of those are explanatory or deliberately limited.
-- The local data file contains simulated command records such as attendance and points, and the configured test room IDs. It is stored in %LOCALAPPDATA%\NyxBotPreview. This is not a production database for third-party chats.
+- `!명령어 [keyword]`, room/sender filters, own event tests, deduplication.
+- Attendance, points, fixed-price collectibles and cosmetics, opt-in transfers/gifts, deterministic weapon levels.
+- Self-entered daily mood scores and diary; local console only. The data store is not encrypted and the simulator does not authenticate the person typing an ID. Do not enter private or real identifying information. Clear your records with `!내데이터삭제 확인`.
+- `!수학 심화`, `!수학 미적`, `!수학 기하`, `!영어 심화`, history and basic vocabulary practice. Original questions, not official exam data. `!수학 멀티` begins a room-wide no-stake first-answer quiz. `!수학 종료` ends your hosted quiz. Multiple subjects use the same single room slot.
+- `!플래피`, `!리듬게임`, `!아리나이트`, `!목요일`, `!마피아` are text-based deterministic solo puzzles/adventures, not graphical, audio, or original Ariana games. No wagers or purchases.
+- `!주식` opens a fictional market (ALPHA, BETA, GAMMA). 100000 separate practice credits per simulated room/user. `!주식 다음` advances a local tick; market prices are deterministic fictional values. Market, limit, stop, stop-limit and OCO orders, cancellation, alerts, history and holdings. No real securities data, money, conversion to transferable points or investment advice. Orders reserve available credits/shares; non-expired orders execute when the local price meets their conditions, not a real exchange. No real fees or settlement lag.
+- `!홍보` is a local room notice board; `!용돈` is a fixed daily reward (no ads). `!트리편지` only sends to the sender's own local tree. `!트리숲` lists tree owners within the simulated room. Quiet mode and mention settings save preferences only; no real message styling or notification sending.
+- External features (real weather/markets, image generation, AI chat, music/voice rooms, VTuber current data, real board-game engines, account moderation) require approved providers/data and are not simulated as live. No gambling with points, stranger matching, secret profile collection or paid services.
+- Prior project code remains separate. No claim of feature parity with Ariana.
 
-## Architecture
-- Reuses app/src/main/java/com/nyx/bot/Engine.java, Catalog.java and RoomGate.java.
-- DesktopEventRouter accepts an explicitly supplied simulated event. Exact room/user checks precede core execution; bot output and duplicate IDs are discarded, and own-message events are handled as ordinary user commands.
-- DesktopStore uses an atomic replacement of a local properties file where supported. Engine commands are not crash-atomic across multiple storage writes; this is a single-process test environment.
-- The KiwiTalk architecture is documented at https://github.com/KiwiTalk/KiwiTalk/blob/dev/ARCHITECTURE.md. Its internal client crates do not establish an approved, working external bot interface. No KiwiTalk code or existing account session is bundled. Live integration remains unimplemented.
+The app stores simulation data in %LOCALAPPDATA%\NyxBotPreview. Keep real chat content and personal information out of this simulator. State is persisted per room/user. Global ranking aliases are deliberately room-local; no cross-room identity aggregation. Only local operator enters IDs.
 
-## Build
-Windows x64 with JDK 17 and PowerShell: from repository root run powershell -ExecutionPolicy Bypass -File windows/build.ps1 (or pwsh -File windows/build.ps1). Uses jpackage app-image; no external Java dependencies. Existing Android main and gateway-preview branches are unchanged.
+Build: `pwsh -File windows/build.ps1`. GitHub Actions runs core, desktop and feature tests before creating portable EXE. Android branches are unchanged.

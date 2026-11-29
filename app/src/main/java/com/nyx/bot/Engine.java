@@ -9,8 +9,8 @@ public final class Engine {
     final Map<String,String> m=new HashMap<>();
     public String get(String k,String d){return m.getOrDefault(k,d);}public void put(String k,String v){m.put(k,v);}public void remove(String k){m.remove(k);}public Set<String> keys(){return new HashSet<>(m.keySet());}
   }
-  final Store db; final Random rng; final Map<String,Long> sessions=new HashMap<>(); final ZoneId zone=ZoneId.of("Asia/Seoul");
-  public Engine(Store db){this(db,new Random());} Engine(Store db,Random rng){this.db=db;this.rng=rng;}
+  final Store db; final Random rng; final LocalFeatures features; final Map<String,Long> sessions=new HashMap<>(); final ZoneId zone=ZoneId.of("Asia/Seoul");
+  public Engine(Store db){this(db,new Random());} Engine(Store db,Random rng){this.db=db;this.rng=rng;this.features=new LocalFeatures(this);}
   static String hash(String s){try{byte[] a=MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder b=new StringBuilder();for(byte x:a)b.append(String.format(Locale.ROOT,"%02x",x&255));return b.toString();}catch(Exception e){throw new IllegalStateException(e);}}
   String key(String r,String u){return hash(r)+":"+hash(u)+":";}
   long num(String k){try{return Long.parseLong(db.get(k,"0"));}catch(Exception e){return 0;}}
@@ -24,6 +24,9 @@ public final class Engine {
     if(s.contains("날씨")){String city=s.replace("날씨","").replace("알려줘","").replace("오늘","").replace("어때","").trim();return "!날씨 "+city;}
     if(s.contains("출석")&&(s.contains("횟수")||s.contains("기록")))return "!내출석";
     if(s.contains("출석"))return "!출석";
+    if(s.contains("기분")&&s.contains("평균"))return "!일상평균";
+    if(s.startsWith("일기 "))return "!"+s;
+    if(s.contains("모의주식")||s.contains("모의 주식"))return "!주식";
     if(s.contains("포인트")&&(s.contains("순위")||s.contains("랭킹")))return "!포인트순위";
     if(s.contains("포인트")||s.contains("잔액"))return "!포인트";
     if(s.contains("채팅")&&s.contains("순위"))return "!채팅순위";
@@ -46,22 +49,23 @@ public final class Engine {
     String wake=null;for(String w:new String[]{"닉스야","닉스","Nyx","nyx","아리야","엘리야","타리야","아리아나","엘리아나","타리아나"})if(s.equals(w)||s.startsWith(w+" ")||s.startsWith(w+",")){wake=w;break;}
     if(wake!=null){sessions.put(k,now+13000);s=s.substring(wake.length()).replaceFirst("^[ ,]+","").trim();String routed=natural(s);if(routed.isEmpty())return s.isEmpty()?"응, 무슨 일이야?":"아직은 로컬 명령어만 알아들어. 출석, 포인트, 퀴즈 등을 말로 부탁해 봐.";s=routed;}
     else if(!s.startsWith("!")&&!s.equals("/ping")){
-      if(s.matches("^[1-9][0-9]{0,5}$")&&!db.get(k+"quiz","").isEmpty())s="!"+s;
+      if(s.matches("^[0-9]{1,6}$")&&(!db.get(k+"quiz","").isEmpty()||features.hasMulti(room)))s="!"+s;
       else if(sessions.getOrDefault(k,0L)>=now&&sessions.containsKey(k)){s=natural(s);if(s.isEmpty())return null;}
       else return null;
     }
     sessions.entrySet().removeIf(e->e.getValue()<now);
     String input=s.equals("/ping")?"/ping":s.substring(1).trim();if(input.isEmpty())return null;
     String[] p=input.split("\\s+",2);String c=p[0], a=p.length>1?p[1].trim():"";
-    if(c.matches("[0-9]{1,6}")&&!Catalog.GROUP.containsKey(c))return answer(k,c);
+    if(c.matches("[0-9]{1,6}")&&!Catalog.GROUP.containsKey(c)){String result=answer(k,c);return result!=null?result:features.multiAnswer(room,user,c);}
     if(!Catalog.GROUP.containsKey(c))return "알 수 없는 명령어: !"+c+" · !명령어";
     if(!Catalog.CORE.contains(c))return "!"+c+" · "+Catalog.status(c)+"\n"+(Catalog.DISABLED.contains(c)?"현재 제공하지 않는 기능입니다.":"실제 제공자나 별도 기능 연결 전에는 결과를 생성하지 않습니다.");
     db.put(k+"name",user);
+    String extended=features.handle(room,user,k,c,a,now);if(extended!=null)return extended;
     switch(c){
       case "/ping":case "ping":return "Pong! Nyx V2 로컬 코어";
       case "명령어":case "도움말":case "help":return Catalog.help(a);
-      case "업데이트":return "Nyx V2 0.2.0 · 방 제한, 자연어, 로컬 게임";
-      case "봇상태":case "연결상태":return "로컬 명령어 엔진 동작 중. 실제 카톡 연결은 Android 알림 답장 호환성에 의존합니다.";
+      case "업데이트":return "Nyx Windows 0.4.0 · 모의시장, 멀티 학습, 로컬 게임 및 기록";
+      case "봇상태":case "연결상태":return "Windows 로컬 엔진 동작 중. 실제 카톡/KiwiTalk 연결 없음.";
       case "관리자":case "기능관리":return "방 허용 목록과 자동응답 설정은 Nyx 앱 화면에서만 변경할 수 있습니다.";
       case "아리":case "엘리":case "타리":case "닉스":if(a.equals("리셋")){sessions.remove(k);return "대화 연결 초기화";}return "로컬 명령어 도우미입니다. AI 대화 모델 미연결.";
       case "기억":return "채팅 원문 및 AI 대화 기록을 저장하지 않습니다.";
@@ -84,7 +88,7 @@ public final class Engine {
       case "루틴":return "기상 "+db.get(k+"기상","미기록")+"\n취침 "+db.get(k+"취침","미기록");
       case "릴레이소설":case "노래추천":{String rk=hash(room)+":shared:"+c;if(a.isEmpty())return db.get(rk,"등록된 문장이 없어요. 명령어 뒤에 내용을 입력하세요.");if(a.length()>200)return "200자 이하로 입력";String old=db.get(rk,"");String combined=old.isEmpty()?a:old+"\n"+a;db.put(rk,combined.length()>2000?combined.substring(combined.length()-2000):combined);return "등록 완료";}
       case "노래추천목록":return db.get(hash(room)+":shared:노래추천","추천곡 없음");
-      case "수학":case "영어":case "한능검":case "한국사":case "단어":case "단어시험":case "문법":case "독해":return quiz(k,c,a);
+      case "수학":case "영어":case "한능검":case "한국사":case "단어":case "단어시험":case "문법":case "독해":return features.study(room,user,k,c,a,now);
       case "끝말잇기":return wordGame(k,a);
       case "2048":return game(k,a);
       case "자판기":case "자판기목록":return "고정가 굿즈: 1 별 스티커(20P), 2 달 배지(30P), 3 Nyx 카드(50P) · !구매 [번호]";

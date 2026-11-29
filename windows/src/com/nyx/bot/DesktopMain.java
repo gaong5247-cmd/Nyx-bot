@@ -29,7 +29,7 @@ public final class DesktopMain {
   JPanel main=new JPanel(new BorderLayout(12,12));main.setBackground(bg);main.setBorder(new EmptyBorder(18,18,18,18));
   JPanel head=new JPanel(new GridLayout(3,1,0,3));head.setOpaque(false);
   JLabel title=label("NYX  /  WINDOWS",30);title.setForeground(cyan);head.add(title);
-  head.add(label("0.3.0   |   LOCAL SIMULATOR",14));head.add(label("실제 카카오톡 연결 없음 · KiwiTalk 미연동 · 입력한 테스트 메시지만 처리",14));main.add(head,BorderLayout.NORTH);
+  head.add(label("0.4.0   |   LOCAL FEATURE LAB",14));head.add(label("실제 카카오톡 연결 없음 · KiwiTalk 미연동 · 입력한 테스트 메시지만 처리",14));main.add(head,BorderLayout.NORTH);
   JTabbedPane tabs=new JTabbedPane();tabs.addTab("테스트 콘솔",console());tabs.addTab("허용 방 설정",settings());tabs.addTab("명령어 카탈로그",catalog());main.add(tabs,BorderLayout.CENTER);
   result.setForeground(cyan);main.add(result,BorderLayout.SOUTH);frame.setContentPane(main);frame.setLocationRelativeTo(null);frame.setVisible(true);
  }
@@ -51,7 +51,7 @@ public final class DesktopMain {
  }
  private void configure(){router.configure(rooms.getText(),users.getText());}
  private JPanel catalog(){
-  JPanel p=surface();p.setLayout(new BorderLayout(8,8));p.add(label(Catalog.GROUP.size()+" 등록 · "+Catalog.CORE.size()+" 로컬 처리 별칭 (일부 제한 기능)",15),BorderLayout.NORTH);
+  JPanel p=surface();p.setLayout(new BorderLayout(8,8));p.add(label(Catalog.GROUP.size()+" 등록 · "+Catalog.CORE.size()+" 로컬 처리 별칭 (대체/안내 포함)",15),BorderLayout.NORTH);
   DefaultTableModel model=new DefaultTableModel(new Object[]{"명령어","분류","구현 상태"},0){public boolean isCellEditable(int r,int c){return false;}};
   Catalog.GROUP.forEach((k,v)->model.addRow(new Object[]{"!"+k,v,Catalog.status(k)}));
   JTable table=new JTable(model);table.setAutoCreateRowSorter(true);table.setRowHeight(26);p.add(new JScrollPane(table));return p;
