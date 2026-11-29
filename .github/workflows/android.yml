@@ -16,6 +16,7 @@ jobs:
           java-version: '17'
       - name: Test core
         run: bash scripts/test.sh
+      - uses: android-actions/setup-android@v3
       - name: Install SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build and verify APK
