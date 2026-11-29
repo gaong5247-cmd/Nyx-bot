@@ -1,7 +1,7 @@
-name: Android APK
+name: Gateway APK
 on:
   push:
-    branches: [main]
+    branches: [gateway-preview]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Test core
+      - name: Test core and gateway policy
         run: bash scripts/test.sh
       - uses: android-actions/setup-android@v3
         with:
@@ -24,6 +24,6 @@ jobs:
         run: bash scripts/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Nyx-Bot-debug
-          path: build/Nyx-Bot-debug.apk
+          name: Nyx-Gateway-debug
+          path: build/Nyx-Gateway-debug.apk
           if-no-files-found: error

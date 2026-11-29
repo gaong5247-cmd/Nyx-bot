@@ -1,37 +1,42 @@
 package com.nyx.bot;
 import android.app.Activity;
-import android.os.Bundle;
+import android.os.*;
 import android.content.*;
-import android.provider.Settings;
 import android.graphics.Color;
 import android.view.*;
 import android.widget.*;
+import java.security.SecureRandom;
+import java.util.Locale;
+
 public final class MainActivity extends Activity {
- SharedPreferences cfg; EditText rooms,senders,botName,testRoom,testSender,testText; Switch enabled; TextView output,status;
- final Engine sandbox=new Engine(new Engine.Memory());
- int dp(int n){return (int)(getResources().getDisplayMetrics().density*n);}
- TextView text(String s,int size,int color){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(color);return v;}
- EditText field(String hint,String val,int lines){EditText e=new EditText(this);e.setTextColor(Color.WHITE);e.setHintTextColor(0xffa9b6cf);e.setHint(hint);e.setText(val);e.setMinLines(lines);e.setSingleLine(lines==1);e.setInputType(lines==1?1:131073);e.setPadding(dp(12),dp(8),dp(12),dp(8));e.setBackgroundColor(0xff25334b);return e;}
+ SharedPreferences cfg; EditText token,rooms,users,trial;TextView status,registration,out;Handler handler=new Handler(Looper.getMainLooper());
+ final Engine test=new Engine(new Engine.Memory());final Runnable poll=new Runnable(){public void run(){refresh();handler.postDelayed(this,1000);}};
+ int dp(int n){return (int)(n*getResources().getDisplayMetrics().density);}
+ TextView label(String s,int size,int col){TextView v=new TextView(this);v.setText(s);v.setTextSize(size);v.setTextColor(col);return v;}
+ EditText field(String hint,String val,int lines){EditText v=new EditText(this);v.setTextColor(Color.WHITE);v.setHintTextColor(0xffa9b6cf);v.setHint(hint);v.setInputType(lines==1?1:131073);v.setMinLines(lines);v.setText(val);v.setPadding(dp(12),dp(8),dp(12),dp(8));v.setBackgroundColor(0xff25334b);return v;}
  void add(LinearLayout l,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);l.addView(v,p);}
- Button button(String s){Button b=new Button(this);b.setText(s);return b;}
- @Override public void onCreate(Bundle state){super.onCreate(state);cfg=AppState.config(this);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setPadding(dp(20),dp(26),dp(20),dp(20));page.setBackgroundColor(0xff11192c);scroll.addView(page);setContentView(scroll);
-  add(page,text("NYX  /  V2",30,0xff71e6f3));add(page,text("허용된 대화방 전용 · Android 로컬 봇",15,0xffb8b2ff));
-  status=text("",14,0xffd3deee);add(page,status);
-  add(page,text("01   자동응답 설정",20,Color.WHITE));
-  enabled=new Switch(this);enabled.setText("자동응답 활성화");enabled.setTextColor(Color.WHITE);enabled.setChecked(cfg.getBoolean("enabled",false));add(page,enabled);
-  add(page,text("허용할 정확한 알림 대화 제목 (한 줄에 하나). 동명이 있는 방은 피하세요. 제목|shortcutID로 제한할 수 있습니다.",13,0xffc0cbe0));
-  rooms=field("예: 개발자 모임",cfg.getString("rooms",""),3);add(page,rooms);
-  senders=field("선택: 허용 발신자 이름 (한 줄에 하나)",cfg.getString("senders",""),2);add(page,senders);
-  botName=field("선택: 봇 계정 표시 이름 (응답 루프 방지)",cfg.getString("botSender",""),1);add(page,botName);
-  Button save=button("방 목록 저장");save.setOnClickListener(v->{boolean on=enabled.isChecked()&&!rooms.getText().toString().trim().isEmpty();enabled.setChecked(on);cfg.edit().putString("rooms",rooms.getText().toString()).putString("senders",senders.getText().toString()).putString("botSender",botName.getText().toString().trim()).putBoolean("enabled",on).apply();refresh();Toast.makeText(this,"설정 저장",Toast.LENGTH_SHORT).show();});add(page,save);
-  Button permission=button("Android 알림 접근 권한 열기");permission.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));add(page,permission);
-  add(page,text("02   로컬 테스트 (카톡에 전송되지 않음)",20,Color.WHITE));
-  testRoom=field("테스트 방 제목","개발자 모임",1);add(page,testRoom);testSender=field("테스트 발신자","테스터",1);add(page,testSender);testText=field("닉스야 포인트 알려줘","!출석",1);add(page,testText);
-  output=text("테스트 결과 대기 중",15,Color.WHITE);Button run=button("테스트 실행");run.setOnClickListener(v->{String title=testRoom.getText().toString(),sender=testSender.getText().toString();if(!RoomGate.allows(rooms.getText().toString(),title,null,senders.getText().toString(),sender)){output.setText("차단: 허용 목록 불일치 (shortcutID 규칙은 실기기 테스트 필요)");return;}String reply=sandbox.reply(title,sender,testText.getText().toString(),System.currentTimeMillis());output.setText(reply==null?"응답 없음":reply);});add(page,run);add(page,output);
-  Button help=button("전체 명령어 상태 보기");help.setOnClickListener(v->{StringBuilder b=new StringBuilder();for(String c:Catalog.GROUP.keySet())b.append("!").append(c).append(" · ").append(Catalog.status(c)).append("\n");new android.app.AlertDialog.Builder(this).setTitle("등록 "+Catalog.GROUP.size()+"개").setMessage(b).setPositiveButton("닫기",null).show();});add(page,help);
-  add(page,text("앱에 등록된 기능과 카카오톡 실기기 연동은 별개입니다. 수신 알림에서 대화 제목·발신자·답장 액션을 확인할 수 있을 때만 답장합니다. 자기 계정의 발신 메시지는 감지하지 않습니다.",13,0xffa9b6cf));
-  refresh();
+ void button(LinearLayout l,String name,View.OnClickListener fn){Button b=new Button(this);b.setText(name);b.setOnClickListener(fn);add(l,b);}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);cfg=AppState.config(this);ScrollView sv=new ScrollView(this);LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setBackgroundColor(0xff11192c);page.setPadding(dp(20),dp(32),dp(20),dp(22));sv.setFillViewport(true);sv.addView(page);setContentView(sv);
+  add(page,label("NYX / GATEWAY",30,0xff71e6f3));add(page,label("v0.3.0 · 공식 서버 직접 연결 · 카톡 알림 불필요",14,0xffb8b2ff));
+  status=label("",15,Color.WHITE);add(page,status);
+  add(page,label("01   봇 연결",20,Color.WHITE));add(page,label("카카오 제휴 승인 및 봇 인증 토큰이 필요합니다. 개인 계정 LOCO 토큰은 지원하지 않습니다.",13,0xffa9b6cf));
+  token=field("공식 봇 인증 토큰","",1);token.setInputType(129);token.setSaveEnabled(false);add(page,token);
+  button(page,"연결 시작",v->{String value=token.getText().toString().trim();if(value.isEmpty()){toast("토큰을 입력하세요");return;}if(GatewayService.active){toast("기존 연결 먼저 중지");return;}Intent i=new Intent(this,GatewayService.class).putExtra("bot_token",value);try{startForegroundService(i);token.setText("");}catch(Exception e){toast("서비스 시작 실패");}refresh();});
+  button(page,"연결 중지",v->{stopService(new Intent(this,GatewayService.class));refresh();});
+  add(page,label("02   허용할 채팅방",20,Color.WHITE));add(page,label("방 이름 대신 botGroupKey를 정확히 비교합니다. 아래 등록 코드로 후보를 확인한 뒤 직접 승인하세요.",13,0xffa9b6cf));
+  rooms=field("허용 botGroupKey (한 줄에 하나)",cfg.getString("roomKeys",""),3);add(page,rooms);
+  users=field("선택: 허용 botUserKey (한 줄에 하나)",cfg.getString("userKeys",""),2);add(page,users);
+  button(page,"허용 목록 저장",v->{cfg.edit().putString("roomKeys",rooms.getText().toString()).putString("userKeys",users.getText().toString()).apply();toast("저장 완료");});
+  registration=label("",14,0xff71e6f3);add(page,registration);
+  button(page,"2분 방 등록 코드 만들기",v->{String nonce=String.format(Locale.ROOT,"%08d",new SecureRandom().nextInt(100000000));cfg.edit().putString("nonce",nonce).putLong("nonceExpires",System.currentTimeMillis()+120000).remove("candidate").remove("candidateUser").apply();refresh();});
+  button(page,"후보 방 승인 및 저장",v->{String candidate=cfg.getString("candidate","");if(candidate.isEmpty()){toast("후보 없음");return;}new AlertDialog.Builder(this).setTitle("방 승인").setMessage(candidate+"\n직접 요청한 방이 맞는지 확인하세요.").setNegativeButton("취소",null).setPositiveButton("승인",(d,w)->{String old=rooms.getText().toString().trim();if(!GatewayPolicy.matches(old,candidate))old=old.isEmpty()?candidate:old+"\n"+candidate;rooms.setText(old);cfg.edit().putString("roomKeys",old).remove("candidate").remove("candidateUser").apply();refresh();}).show();});
+  button(page,"방 등록 취소",v->{cfg.edit().remove("nonce").remove("nonceExpires").remove("candidate").remove("candidateUser").apply();refresh();});
+  add(page,label("03   로컬 코어 테스트",20,Color.WHITE));trial=field("명령어 또는 자연어","닉스야 출석해줘",1);add(page,trial);out=label("",14,Color.WHITE);button(page,"테스트 (카카오 전송 없음)",v->{String r=test.reply("test","tester",trial.getText().toString(),System.currentTimeMillis());out.setText(r==null?"응답 없음":r);});add(page,out);
+  button(page,"전체 명령어 상태",v->{StringBuilder s=new StringBuilder();for(String c:Catalog.GROUP.keySet())s.append("!").append(c).append(" · ").append(Catalog.status(c)).append("\n");new AlertDialog.Builder(this).setTitle("등록 "+Catalog.GROUP.size()+"개").setMessage(s).setPositiveButton("닫기",null).show();});
+  add(page,label("카카오가 전달하는 봇 호출에만 응답합니다. 카톡 알림 접근 권한을 요청하지 않습니다. Android의 Nyx 서비스 상태 알림은 OS 요구사항입니다. 실제 접속은 승인 토큰으로 확인해야 합니다.",13,0xffa9b6cf));refresh();
  }
- @Override protected void onResume(){super.onResume();if(status!=null)refresh();}
- void refresh(){status.setText((cfg.getBoolean("enabled",false)?"자동응답 ON":"자동응답 OFF")+"\n"+cfg.getString("status","리스너 미확인"));}
+ void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+ void refresh(){if(status==null)return;status.setText((GatewayService.active?"서비스 실행 중":"서비스 중지")+"\n"+cfg.getString("status","연결 대기"));String candidate=cfg.getString("candidate","");String nonce=cfg.getString("nonce","");if(!candidate.isEmpty())registration.setText("후보 방: "+candidate+"\n발화자: "+cfg.getString("candidateUser","")+"\n앱에서 승인해야 응답합니다.");else if(!nonce.isEmpty()&&System.currentTimeMillis()<cfg.getLong("nonceExpires",0))registration.setText("대상 방에서 봇을 호출해 다음 문장을 보내세요.\n!방등록 "+nonce);else registration.setText("등록 대기 · 코드 생성 후 봇 호출");}
+ @Override protected void onResume(){super.onResume();handler.removeCallbacks(poll);handler.post(poll);}
+ @Override protected void onPause(){handler.removeCallbacks(poll);super.onPause();}
 }
