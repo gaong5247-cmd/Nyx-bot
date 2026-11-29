@@ -1,0 +1,14 @@
+{
+  "endpoint": "http://127.0.0.1:3000",
+  "database": "nyx-elite.sqlite3",
+  "rooms": {
+    "REPLACE_WITH_ROOM_ID": {
+      "members": [
+        "REPLACE_WITH_CONSENTING_USER_ID"
+      ],
+      "admins": [
+        "REPLACE_WITH_CONSENTING_USER_ID"
+      ]
+    }
+  }
+}

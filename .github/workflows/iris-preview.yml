@@ -1,0 +1,29 @@
+name: Iris command core
+on:
+  push:
+    branches: [elite-preview]
+    paths:
+      - 'iris-bot/**'
+      - '.github/workflows/iris-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline tests
+        working-directory: iris-bot
+        run: python -m unittest -v
+      - name: Package source
+        shell: pwsh
+        run: Compress-Archive -Path iris-bot/* -DestinationPath Nyx-Elite-Iris-source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nyx-Elite-Iris-source
+          path: Nyx-Elite-Iris-source.zip
+          if-no-files-found: error
