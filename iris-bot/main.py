@@ -8,8 +8,8 @@ from core import Core
 
 def load_config(path):
     cfg = json.loads(Path(path).read_text(encoding="utf-8"))
-    endpoint = urlsplit(cfg["endpoint"])
-    if (endpoint.scheme not in ("http", "https") or endpoint.hostname not in ("127.0.0.1", "::1", "localhost")
+    endpoint = urlsplit("//"+cfg["endpoint"])
+    if (endpoint.scheme or endpoint.path or endpoint.port is None or endpoint.hostname not in ("127.0.0.1", "::1", "localhost")
         or endpoint.username or endpoint.password or endpoint.query or endpoint.fragment):
         raise ValueError("Only an existing authorized loopback Iris service is supported.")
     if not cfg.get("rooms"):
@@ -49,7 +49,7 @@ def main():
     cfg=load_config(args.config)
     from iris import Bot
     core=Core(cfg["database"],cfg["rooms"])
-    bot=Bot(cfg["endpoint"])
+    bot=Bot(cfg["endpoint"], max_workers=1)
     bind(bot,core)
     try:
         bot.run()

@@ -1,9 +1,11 @@
 import unittest
 import tempfile
 import os
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from core import Core
-from main import bind
+from main import bind, load_config
 from elite_levels import getNextExp
 
 class FakeBot:
@@ -70,6 +72,15 @@ class Tests(unittest.TestCase):
         bot.fn(chat("r","u","3","!출석"))
         self.assertEqual(len(replies),1)
         self.assertIn("100P",replies[0])
+    def test_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'config.json'
+            cfg={'endpoint':'127.0.0.1:3000','database':':memory:','rooms':self.c.rooms}
+            p.write_text(json.dumps(cfg),encoding='utf-8')
+            self.assertEqual(load_config(p)['endpoint'],'127.0.0.1:3000')
+            cfg['endpoint']='example.org:3000'
+            p.write_text(json.dumps(cfg),encoding='utf-8')
+            with self.assertRaises(ValueError):load_config(p)
     def test_persistent(self):
         with tempfile.TemporaryDirectory() as d:
             path=os.path.join(d,"data.db")

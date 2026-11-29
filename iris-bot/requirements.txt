@@ -1,1 +1,1 @@
-irispy-client
+irispy-client==0.2.6

@@ -16,12 +16,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Verify published Python client dependency
+        working-directory: iris-bot
+        run: |
+          python -m pip install -r requirements.txt
+          python -c "from iris import Bot; import inspect; assert callable(Bot.run) and callable(Bot.on_event); assert 'max_workers' in inspect.signature(Bot).parameters; print('Iris dependency interface OK')"
       - name: Offline tests
         working-directory: iris-bot
         run: python -m unittest -v
       - name: Package source
         shell: pwsh
-        run: Compress-Archive -Path iris-bot/* -DestinationPath Nyx-Elite-Iris-source.zip
+        run: |
+          if (Test-Path iris-bot/__pycache__) { Remove-Item iris-bot/__pycache__ -Recurse -Force }
+          Compress-Archive -Path iris-bot/* -DestinationPath Nyx-Elite-Iris-source.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Nyx-Elite-Iris-source
